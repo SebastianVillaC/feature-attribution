@@ -1,0 +1,37 @@
+# --- entorno de Python ---------------------------------------------------------
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# mise: configuración local de cada máquina (mise.toml sí se versiona)
+mise.local.toml
+.mise.local.toml
+
+# --- secretos (p. ej. HF_TOKEN para modelos con acceso restringido como Llama) --
+.env
+.env.*
+
+# --- sistema operativo y editores ----------------------------------------------
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# --- salidas regenerables de los scripts ---------------------------------------
+# relevancias guardadas por LXT/dementia/*.py (torch.save) y CSV de analyze_relevance.py
+*.pt
+relevance_tokens.csv
+relevance_words.csv
+relevance_sentences.csv
+
+# archivos intermedios de LaTeX que puede dejar lxt.utils.pdf_heatmap (xelatex)
+*.aux
+*.log
+*.tex
+
+# Los heatmaps en PDF se versionan porque son los resultados.
+# Para no versionarlos, descomentar:
+# *.pdf

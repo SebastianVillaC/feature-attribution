@@ -1,0 +1,108 @@
+# faMethods: comparación de métodos de atribución en LLMs
+
+Tres métodos que asignan a cada token del prompt una relevancia para la predicción del modelo:
+
+| Carpeta | Método | Script | Qué necesita del modelo | Tiempo aprox. (M5, 16 GB) |
+|---|---|---|---|---|
+| [`LXT/`](LXT/README.md) | AttnLRP (Layer-wise Relevance Propagation) | `quickStart.py` | 1 forward + 1 backward modificado | segundos |
+| [`IG/`](IG/README.md) | Integrated Gradients | `ig_llama.py` | `N_ITER` forwards + backwards | ~45 s (m = 50) |
+| [`loo/`](loo/README.md) | Leave-one-out (oclusión) | `loo_llama.py` | T + 1 forwards (T = n.º de tokens) | ~85 s |
+
+LXT es la referencia. IG y LOO se ajustaron para correr **en las mismas condiciones que LXT**, de modo que la
+única diferencia entre los tres heatmaps sea el método de atribución.
+
+## Cómo correrlos
+
+Cada script se corre desde su carpeta y deja el PDF ahí mismo:
+
+```bash
+cd LXT && ../venv/bin/python quickStart.py      # -> lxt_llama_heatmap_mps.pdf
+cd IG  && ../venv/bin/python ig_llama.py        # -> ig_heatmap_cero_m50.pdf
+cd loo && ../venv/bin/python loo_llama.py       # -> loo_heatmap_cero.pdf
+```
+
+Versiones usadas (`requirements.txt`): Python 3.11, torch 2.6.0, transformers 4.52.4, lxt 2.1, zennit 0.5.1,
+captum 0.9.0. El PDF requiere `xelatex` (TeX Live).
+
+## Condiciones comunes
+
+| Condición | Valor | Por qué |
+|---|---|---|
+| Modelo | `meta-llama/Llama-3.2-1B-Instruct` | El que ya usaba `LXT/quickStart.py`; cabe holgado en 16 GB. |
+| dtype | `torch.bfloat16` | El del paper y el de LXT. Ver [bf16 vs fp32](#bfloat16-vs-float32). |
+| Prompt | El del quickstart del paper de AttnLRP (Monte Everest, 414 tokens) | Reproducir el ejemplo del paper. |
+| Token explicado | El de mayor logit en la última posición (`'320'`, logit 25.125) | Igual que el paper. |
+| Qué se explica | El **logit** del token, sin softmax | Igual que el paper; la softmax mezclaría a los demás tokens. |
+| Relevancia por token | Suma sobre las H dimensiones del embedding (LXT, IG); LOO ocluye el token entero | Un número por token. |
+| Precisión de la suma | `.float()` antes de sumar | Sumar 2048 valores en bf16 pierde precisión. |
+| Normalización | `relevance / relevance.abs().max()`, BOS incluido | Igual que el paper: rango [-1, 1] para el heatmap. |
+| Heatmap | `lxt.utils.pdf_heatmap` + `clean_tokens`, backend `xelatex` | Mismo formato visual para los tres; rojo = positivo, azul = negativo. |
+| Dispositivo | MPS (Mac). LXT lo fija con `device_map='mps'`; IG y LOO detectan cuda → mps → cpu | Resultados equivalentes. |
+| Gradientes de los parámetros | Desactivados (`requires_grad = False`) | Solo interesan los gradientes respecto a la entrada; ahorra memoria. |
+
+### El prompt
+
+```python
+prompt = """\
+Context: Mount Everest attracts ... on 25 May 1960. \
+Question: How high did they climb in 1922? According to the text, the 1922 expedition reached 8,"""
+```
+
+Los `\` al final de línea son **continuación de línea** de Python: el texto queda en una sola línea, sin saltos.
+Una versión anterior tenía el contexto partido en 15 líneas (423 tokens) y otra tenía `\\` (un backslash
+literal en el texto). Las dos producen tokens distintos, así que los heatmaps no se podían comparar token a token.
+Hoy el prompt es idéntico, carácter por carácter, en los tres scripts.
+
+### bfloat16 vs float32
+
+Ambos formatos usan 32 o 16 bits para guardar un número con signo, exponente y mantisa:
+
+| | bits | exponente | mantisa | dígitos decimales útiles | paso entre números cerca de 25 |
+|---|---|---|---|---|---|
+| float32 | 32 | 8 | 23 | ~7 | ~0.000002 |
+| bfloat16 | 16 | 8 | 7 | ~2–3 | **0.125** |
+
+bf16 tiene el mismo rango que fp32 (no se desborda), pero mucha menos precisión. A cambio, usa la mitad de
+memoria (1B parámetros: ~2.5 GB en bf16 vs ~5 GB en fp32) y es más rápido.
+
+**Por qué elegimos bf16 para los tres:**
+
+1. **Es lo que usa LXT y el paper.** AttnLRP hace un solo backward, y la relevancia se pasa a fp32 antes de sumar;
+   bf16 no le afecta de forma apreciable.
+2. **Explica el mismo modelo numérico.** El modelo en bf16 y en fp32 no son exactamente la misma función:
+   el logit de `'320'` es 25.125 en bf16 y 25.946 en fp32. Si LXT explica el modelo bf16, IG y LOO deben
+   explicar ese mismo modelo.
+3. **Se midió el efecto en cada método** (detalles en el README de cada carpeta):
+   - IG: bf16 vs fp32 cambia poco el ranking de tokens; pesa mucho más el número de pasos `N_ITER`.
+   - LOO: bf16 solo puede ver cambios del logit en pasos de 0.125, así que 143 de 414 tokens dan 0 exacto.
+     Pero todos esos tokens están por debajo de lo que se ve en el heatmap. La excepción es el BOS.
+
+**Cuándo usar fp32:** si se necesitan valores finos (rankings completos de LOO, tokens poco relevantes) o si
+alguna operación falla en bf16. En cada script basta con cambiar `DTYPE` (o `torch_dtype` en LXT).
+En un Mac de 16 GB, fp32 limita el tamaño del modelo: 3B parámetros en fp32 son ~13 GB.
+
+### El token BOS
+
+Llama antepone `<|begin_of_text|>` a todo prompt (`add_special_tokens=True`). Los modelos concentran mucha
+atención en ese primer token ("attention sink"), y su relevancia es poco confiable en los tres métodos:
+en IG cambia de signo según `N_ITER` y en LOO cambia de +10.8 (bf16) a −0.86 (fp32).
+Como la normalización incluye el BOS, si su valor es grande apaga el color del resto del texto.
+`LXT/dementia/quickStart_dementia_min_FResponse.py` muestra cómo renormalizar sin el BOS.
+
+## Cambiar de LLM (resumen)
+
+En los tres scripts hay que cambiar el **import del módulo de la arquitectura**, la **clase del modelo** y el
+**`path`**. Lo que importa es la *arquitectura*, no el nombre: SmolLM2 es `llama`, Qwen2.5 es `qwen2`.
+Se puede ver en `AutoConfig.from_pretrained(path).model_type`.
+
+| | Restricción principal |
+|---|---|
+| LXT | Solo arquitecturas con reglas en lxt 2.1: `llama`, `qwen2`, `qwen3`, `gemma3`, `bert`, `gpt2`. Otra arquitectura requiere escribir un `patch_map`. |
+| IG | Cualquier causal LM de transformers que acepte `inputs_embeds` y `logits_to_keep` (GPT-2 no lo acepta). Hay que revisar el `assert` de `attention_dropout` y volver a elegir `N_ITER`. |
+| LOO | Igual que IG (solo forwards). La resolución en bf16 depende de la magnitud del logit. |
+
+Los pasos concretos están en el README de cada carpeta. Después de cambiar de modelo, las mediciones de este
+proyecto (N_ITER = 50, bf16 en LOO) dejan de valer: hay que revisar la completeness de IG y comparar LOO en bf16 contra fp32.
+
+Modelos que ya están en la caché de Hugging Face de este Mac: Llama-3.2-1B/3B-Instruct, Qwen2.5-1.5B-Instruct,
+SmolLM2-1.7B-Instruct, gemma-3-4b-it.
