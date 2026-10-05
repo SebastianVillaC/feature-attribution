@@ -1,6 +1,6 @@
 # LXT: AttnLRP
 
-Script: `quickStart.py` · Salida: `lxt_llama_heatmap_mps.pdf` · Condiciones comunes: [README principal](../README.md)
+Script: `lxt_llama.py` · Salida: `lxt_llama_heatmap_mps.pdf` · Condiciones comunes: [README principal](../README.md)
 
 ## Cómo funciona el método
 
