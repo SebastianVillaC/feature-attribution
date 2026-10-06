@@ -1,6 +1,6 @@
 # LXT: AttnLRP
 
-Script: `lxt_llama.py` · Salida: `lxt_llama_heatmap_mps.pdf` · Condiciones comunes: [README principal](../README.md)
+Script: `lxt_llama.py` · Salida: `lxt_llama_heatmap_mps.pdf` (3 páginas: completo, sin BOS, solo contexto) · Condiciones comunes: [README principal](../README.md)
 
 ## Cómo funciona el método
 
@@ -35,6 +35,7 @@ relevancia de cada entrada es **gradiente × entrada**. Cuesta lo mismo que un g
 5. Toma el logit máximo de la última posición e imprime el top-5.
 6. `max_logits.backward()` → `relevance = (grad * input).float().sum(-1)`.
 7. Imprime la conservación `ΣR / logit`, normaliza a [-1, 1] y guarda el PDF.
+8. Guarda un segundo PDF sin el BOS, renormalizado con el resto de los tokens (ver el README principal).
 
 ## Variables y valores
 
@@ -72,18 +73,18 @@ Solo funciona con arquitecturas para las que lxt 2.1 tiene reglas:
 `llama`, `qwen2`, `qwen3`, `gemma3`, `bert`, `gpt2`. Hay que tocar tres lugares:
 
 ```python
-# 1) línea 8: el módulo de la arquitectura
+# 1) línea 9: el módulo de la arquitectura
 from transformers.models.qwen2 import modeling_qwen2
 
-# 2) línea 14: parchear ese módulo
+# 2) línea 18: parchear ese módulo
 monkey_patch(modeling_qwen2, verbose=True)
 
-# 3) líneas 18-19: el modelo y su clase
+# 3) líneas 22-23: el modelo y su clase
 path = 'Qwen/Qwen2.5-1.5B-Instruct'
 model = modeling_qwen2.Qwen2ForCausalLM.from_pretrained(
 ```
 
-Y opcionalmente el nombre del PDF (línea 83).
+Y opcionalmente el nombre del PDF (líneas 87 y 109).
 
 Limitaciones:
 - **Arquitectura no soportada:** `monkey_patch` lanza `ValueError`. Hay que escribir un `patch_map` propio
@@ -92,7 +93,7 @@ Limitaciones:
   `gemma-3-4b-it` es multimodal (`Gemma3ForConditionalGeneration`), no un `ForCausalLM` de texto.
 - **Si el modelo no se parchea bien**, el backward es un gradiente normal y el resultado deja de ser LRP sin
   ningún error. `verbose=True` imprime qué se parcheó: deben aparecer el MLP, la norma y la atención.
-- **BOS:** Qwen2.5 no antepone BOS; Llama y Gemma sí. Cambia el primer token del heatmap.
+- **BOS:** Qwen2.5 no antepone BOS; Llama y Gemma sí. Cambia el primer token del heatmap. La página sin BOS siempre quita el primer token: con un modelo sin BOS quitaría una palabra del texto (el script imprime un aviso).
 - **Memoria:** en 16 GB, modelos de hasta ~3B en bf16.
 
 ## Otros archivos de la carpeta

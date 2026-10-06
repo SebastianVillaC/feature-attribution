@@ -45,6 +45,7 @@ import torch
 from transformers import AutoTokenizer, GenerationConfig
 from transformers.models.llama import modeling_llama
 from lxt.utils import pdf_heatmap, clean_tokens
+from pypdf import PdfWriter
 
 # --- configuración ---------------------------------------------------------------------------------
 path = os.environ.get("MODEL", "meta-llama/Llama-3.2-1B-Instruct")
@@ -147,6 +148,29 @@ rel_plot = rel_plot / rel_plot.max()
 # --- heatmap en PDF (como LXT/lxt_llama.py), guardado en la carpeta de este script -------------------
 # remove special characters from token strings and plot the heatmap
 tokens = clean_tokens(tokenizer.convert_ids_to_tokens(input_ids[0]))
-pdf_path = HERE / "gradattnroll_heatmap.pdf"
-pdf_heatmap(tokens, rel_plot, path=str(pdf_path), backend="xelatex")   # backend='xelatex' supports more characters
-print(f"-> {pdf_path}")
+# los tres heatmaps se guardan como páginas sueltas y al final se unen en un solo PDF
+paginas = [HERE / f"gradattnroll_heatmap_{n}.pdf" for n in ("1_completo", "2_sinBOS", "3_contexto")]
+pdf_heatmap(tokens, rel_plot, path=str(paginas[0]), backend="xelatex")   # backend='xelatex' supports more characters
+
+# segundo heatmap sin el primer token (<|begin_of_text|>), que recibe mucha relevancia y apaga el resto
+# (como examples/quantized_qwen3.py de LXT). Solo visualización: el BOS sigue en el forward y en la relevancia.
+# Aquí .max() basta: Grad×AttnRoll no tiene relevancia negativa.
+if input_ids[0, 0].item() != tokenizer.bos_token_id:
+    print(f"Aviso: el primer token es {tokens[0]!r}, no el BOS; se quita igual")
+rel_sin_bos = rel_plot[1:] / rel_plot[1:].max()
+pdf_heatmap(tokens[1:], rel_sin_bos, path=str(paginas[1]), backend="xelatex")
+
+# Tercer heatmap: solo el contexto, sin el BOS ni la pregunta (" Question: …"), normalizado con esos tokens.
+# Aquí .max() basta: Grad×AttnRoll no tiene relevancia negativa.
+n_ctx = len(tokenizer(prompt.split(" Question:")[0], add_special_tokens=True).input_ids)
+rel_ctx = rel_plot[1:n_ctx] / rel_plot[1:n_ctx].max()
+pdf_heatmap(tokens[1:n_ctx], rel_ctx, path=str(paginas[2]), backend="xelatex")
+
+# une los tres heatmaps en un solo PDF (pág. 1 completo, 2 sin BOS, 3 solo contexto) y borra los sueltos
+writer = PdfWriter()
+for p in paginas:
+    writer.append(p)
+writer.write(HERE / "gradattnroll_heatmap.pdf")
+for p in paginas:
+    p.unlink()
+print(f"-> {HERE / 'gradattnroll_heatmap.pdf'} (3 páginas)")

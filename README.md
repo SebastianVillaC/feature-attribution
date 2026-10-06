@@ -18,7 +18,8 @@ Los términos comunes (forward, backward, logit, embedding, baseline, bf16, …)
 
 ## Cómo correrlos
 
-Cada script se corre desde su carpeta y deja el PDF ahí mismo:
+Cada script deja un PDF de tres páginas en su propia carpeta, aunque se corra desde otro directorio:
+1 = heatmap completo, 2 = sin BOS, 3 = solo contexto (ver [El token BOS](#el-token-bos)):
 
 ```bash
 cd LXT          && ../venv/bin/python lxt_llama.py           # -> lxt_llama_heatmap_mps.pdf
@@ -28,7 +29,7 @@ cd gradattnroll && ../venv/bin/python gradattnroll_llama.py  # -> gradattnroll_h
 ```
 
 Versiones usadas (`requirements.txt`): Python 3.11, torch 2.6.0, transformers 4.52.4, lxt 2.1, zennit 0.5.1,
-captum 0.9.0. El PDF requiere `xelatex` (TeX Live).
+captum 0.9.0, pypdf 6.19.0 (une las tres páginas). El PDF requiere `xelatex` (TeX Live).
 
 ## Condiciones comunes
 
@@ -97,7 +98,20 @@ atención en ese primer token ("attention sink"), y su relevancia es poco confia
 en IG cambia de signo según `N_ITER` y en LOO cambia de +10.8 (bf16) a −0.86 (fp32). En Grad×AttnRoll es
 estable, pero es el 2.º token más rojo (0.74): el rollout sigue la atención, y el BOS recibe mucha.
 Como la normalización incluye el BOS, si su valor es grande apaga el color del resto del texto.
-`LXT/dementia/quickStart_dementia_min_FResponse.py` muestra cómo renormalizar sin el BOS.
+Por eso cada PDF tiene una segunda página sin el BOS: quita el primer token y vuelve a normalizar con el
+resto (`r[1:] / r[1:].abs().max()`), como `examples/quantized_qwen3.py` de LXT y `LXT/dementia/quickStart_dementia_min.py`.
+Se usa `abs().max()` y no `.max()` (como en el ejemplo de LXT) porque hay relevancia negativa. Es solo visualización:
+el BOS sigue en el forward y en la relevancia, y el heatmap completo no cambia. Con este prompt el BOS no es el
+token de mayor |relevancia| en ningún método (lo es `320`, o `Context` en IG), así que la página sin BOS casi no
+cambia los colores; sirve en prompts donde el BOS sí fija el máximo. Si el primer token no es el BOS (p. ej.
+Qwen2.5, que no lo antepone), el script imprime un aviso y lo quita igual.
+
+La tercera página muestra solo el texto del contexto, sin el BOS y sin
+" Question: …", normalizado con esos tokens. El corte se calcula con `prompt.split(" Question:")`, como en
+`LXT/dementia/quickStart_dementia_min.py`, y es propio de este prompt: con otro prompt hay que cambiarlo.
+Todos los tokens del contexto conservan su color, también `320`. Como `320` es el token más relevante del
+contexto en LXT, LOO y Grad×AttnRoll (en LXT, 2.78 frente a 1.50 del más fuerte de la pregunta y 1.29 del BOS),
+el resto del texto sigue viéndose pálido en esos métodos.
 
 ## Cambiar de LLM (resumen)
 

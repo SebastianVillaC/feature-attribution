@@ -1,6 +1,6 @@
 # IG: Integrated Gradients
 
-Script: `ig_llama.py` · Salida: `ig_heatmap_<baseline>_m<N_ITER>.pdf` · Condiciones comunes: [README principal](../README.md)
+Script: `ig_llama.py` · Salida: `ig_heatmap_<baseline>_m<N_ITER>.pdf` (3 páginas: completo, sin BOS, solo contexto) · Condiciones comunes: [README principal](../README.md)
 
 ## Cómo funciona el método
 
@@ -76,7 +76,8 @@ distintas.
 
 - **La completeness no llega a 0.05** con m = 50 (0.068). Es cercana, no exacta.
 - **El BOS es inestable:** su relevancia cambia de signo según m (−5.2 con m = 20, −3.2 con m = 50, +3.4 con
-  m = 100). No hay que interpretarlo.
+  m = 100). No hay que interpretarlo. En la página sin BOS, el token siguiente (`Context`) queda casi igual
+  de rojo que `320`: el primer token de texto también absorbe parte de ese efecto.
 - **Costo:** cada paso es un forward + backward sobre todo el prompt. Con prompts largos o modelos grandes el
   tiempo crece linealmente con m.
 
@@ -84,16 +85,16 @@ distintas.
 
 IG no depende de la arquitectura: sirve cualquier causal LM de transformers que acepte `inputs_embeds` y
 `logits_to_keep`. En transformers 4.52 lo aceptan Llama, Qwen2, Qwen3 y Gemma3; GPT-2 no, y ahí hay que quitar
-`logits_to_keep=1` de la línea 127. Líneas a modificar:
+`logits_to_keep=1` de la línea 129. Líneas a modificar:
 
 ```python
-# línea 48: el módulo de la arquitectura
+# línea 50: el módulo de la arquitectura
 from transformers.models.qwen2 import modeling_qwen2
 
-# línea 52: el modelo
+# línea 54: el modelo
 path = 'Qwen/Qwen2.5-1.5B-Instruct'
 
-# línea 65: la clase
+# línea 67: la clase
 model = modeling_qwen2.Qwen2ForCausalLM.from_pretrained(path, torch_dtype=DTYPE).to(device)
 ```
 
@@ -101,12 +102,12 @@ Alternativa genérica: `from transformers import AutoModelForCausalLM` y
 `AutoModelForCausalLM.from_pretrained(path, torch_dtype=DTYPE)`.
 
 A revisar después del cambio:
-- **Línea 109: `assert model.config.attention_dropout == 0.0`.** Protege el uso de `model.train()`. Si el config
+- **Línea 111: `assert model.config.attention_dropout == 0.0`.** Protege el uso de `model.train()`. Si el config
   no tiene ese atributo (p. ej. `gemma-3-4b-it`, que es multimodal y lo guarda en `text_config`; o GPT-2, que
   usa `attn_pdrop`), falla. Hay que verificar a mano que el dropout sea 0 y adaptar la línea.
 - **`N_ITER`:** los números de arriba son de Llama-3.2-1B. Con otro modelo hay que mirar la completeness impresa
   y subir m si el error es grande.
 - **`BASELINE = "eot"`** usa `tokenizer.eos_token_id`, que no siempre es `<|eot_id|>`: en Qwen2.5 es
   `<|im_end|>`.
-- **BOS:** Qwen2.5 no antepone BOS; Llama y Gemma sí.
+- **BOS:** Qwen2.5 no antepone BOS; Llama y Gemma sí. La página sin BOS siempre quita el primer token: con un modelo sin BOS quitaría una palabra del texto (el script imprime un aviso).
 - **Memoria:** en 16 GB, modelos de hasta ~3B en bf16. El gradient checkpointing ya está activo.

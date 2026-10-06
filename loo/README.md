@@ -1,6 +1,6 @@
 # LOO: Leave-one-out (oclusión de un token)
 
-Script: `loo_llama.py` · Salida: `loo_heatmap_<reemplazo>.pdf` · Condiciones comunes: [README principal](../README.md)
+Script: `loo_llama.py` · Salida: `loo_heatmap_<reemplazo>.pdf` (3 páginas: completo, sin BOS, solo contexto) · Condiciones comunes: [README principal](../README.md)
 
 ## Cómo funciona el método
 
@@ -84,16 +84,16 @@ que es un token real con significado (fin de turno).
 ## Cómo cambiar de LLM
 
 Igual que IG: sirve cualquier causal LM que acepte `inputs_embeds` y `logits_to_keep` (en transformers 4.52:
-Llama, Qwen2, Qwen3, Gemma3; GPT-2 no, y ahí hay que quitar `logits_to_keep=1` de la línea 112).
+Llama, Qwen2, Qwen3, Gemma3; GPT-2 no, y ahí hay que quitar `logits_to_keep=1` de la línea 114).
 
 ```python
-# línea 44: el módulo de la arquitectura
+# línea 46: el módulo de la arquitectura
 from transformers.models.qwen2 import modeling_qwen2
 
-# línea 47: el modelo
+# línea 49: el modelo
 path = 'Qwen/Qwen2.5-1.5B-Instruct'
 
-# línea 60: la clase
+# línea 62: la clase
 model = modeling_qwen2.Qwen2ForCausalLM.from_pretrained(path, torch_dtype=DTYPE).to(device)
 ```
 
@@ -102,5 +102,5 @@ Alternativa genérica: `AutoModelForCausalLM.from_pretrained(path, torch_dtype=D
 A revisar después del cambio:
 - **dtype:** la resolución en bf16 depende del logit del nuevo modelo. Conviene correr una vez en fp32 y comparar.
 - **`REEMPLAZO = "eot"`** usa `tokenizer.eos_token_id`; en Qwen2.5 es `<|im_end|>`, no `<|eot_id|>`.
-- **BOS:** Qwen2.5 no antepone BOS; Llama y Gemma sí.
+- **BOS:** Qwen2.5 no antepone BOS; Llama y Gemma sí. La página sin BOS siempre quita el primer token: con un modelo sin BOS quitaría una palabra del texto (el script imprime un aviso).
 - **Memoria:** con `LOO_BATCH = 4` se procesan 4 copias del prompt a la vez; si falta memoria, bajarlo.

@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 # Algunas ops no tienen kernel en Metal y caen a CPU en vez de lanzar NotImplementedError.
 # Debe fijarse antes de importar torch.
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
@@ -8,6 +9,9 @@ from transformers import AutoTokenizer
 from transformers.models.llama import modeling_llama
 from lxt.efficient import monkey_patch
 from lxt.utils import pdf_heatmap, clean_tokens
+from pypdf import PdfWriter
+
+HERE = Path(__file__).resolve().parent   # los PDF se guardan junto al script
 
 
 # Modify the LLaMA module to compute LRP in the backward pass
@@ -79,5 +83,30 @@ relevance = relevance / relevance.abs().max()
 tokens = tokenizer.convert_ids_to_tokens(input_ids[0])
 tokens = clean_tokens(tokens)
 
+# los tres heatmaps se guardan como páginas sueltas y al final se unen en un solo PDF
+paginas = [HERE / f"lxt_llama_heatmap_mps_{n}.pdf" for n in ("1_completo", "2_sinBOS", "3_contexto")]
+
 # Save heatmap as PDF
-pdf_heatmap(tokens, relevance[0], path='./lxt_llama_heatmap_mps.pdf', backend='xelatex')
+pdf_heatmap(tokens, relevance[0], path=str(paginas[0]), backend='xelatex')
+
+# Plot again without the first token (<|begin_of_text|>), because it receives large relevance values
+# overshadowing the rest (como examples/quantized_qwen3.py de LXT). Solo visualización: el BOS sigue en el
+# forward y en la relevancia. abs().max() y no .max(): AttnLRP tiene relevancia negativa.
+if input_ids[0, 0].item() != tokenizer.bos_token_id:
+    print(f"Aviso: el primer token es {tokens[0]!r}, no el BOS; se quita igual")
+rel_sin_bos = relevance[0, 1:] / relevance[0, 1:].abs().max()
+pdf_heatmap(tokens[1:], rel_sin_bos, path=str(paginas[1]), backend='xelatex')
+
+# Tercer heatmap: solo el contexto, sin el BOS ni la pregunta (" Question: …"), normalizado con esos tokens.
+n_ctx = len(tokenizer(prompt.split(" Question:")[0], add_special_tokens=True).input_ids)
+rel_ctx = relevance[0, 1:n_ctx] / relevance[0, 1:n_ctx].abs().max()
+pdf_heatmap(tokens[1:n_ctx], rel_ctx, path=str(paginas[2]), backend='xelatex')
+
+# une los tres heatmaps en un solo PDF (pág. 1 completo, 2 sin BOS, 3 solo contexto) y borra los sueltos
+writer = PdfWriter()
+for p in paginas:
+    writer.append(p)
+writer.write(HERE / 'lxt_llama_heatmap_mps.pdf')
+for p in paginas:
+    p.unlink()
+print(f"-> {HERE / 'lxt_llama_heatmap_mps.pdf'} (3 páginas)")

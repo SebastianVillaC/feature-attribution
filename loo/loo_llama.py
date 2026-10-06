@@ -35,8 +35,10 @@ import gc
 import os
 import shutil
 import time
+from pathlib import Path
 
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")   # evita el aviso de tokenizers al llamar a xelatex
+HERE = Path(__file__).resolve().parent                    # las salidas se guardan junto al script
 
 import torch
 from captum.attr import FeatureAblation
@@ -143,10 +145,31 @@ relevance = relevance / relevance.abs().max()
 backend = next((b for b in ("xelatex", "pdflatex") if shutil.which(b)), None)
 try:
     from lxt.utils import pdf_heatmap, clean_tokens
+    from pypdf import PdfWriter
     if backend:
         tokens = clean_tokens(tokenizer.convert_ids_to_tokens(input_ids[0]))
-        pdf_heatmap(tokens, relevance, path=f"./loo_heatmap_{REEMPLAZO}.pdf", backend=backend)
-        print(f"-> loo_heatmap_{REEMPLAZO}.pdf")
+        # los tres heatmaps se guardan como páginas sueltas y al final se unen en un solo PDF
+        paginas = [HERE / f"loo_heatmap_{REEMPLAZO}_{n}.pdf" for n in ("1_completo", "2_sinBOS", "3_contexto")]
+        pdf_heatmap(tokens, relevance, path=str(paginas[0]), backend=backend)
+        # segundo heatmap sin el primer token (<|begin_of_text|>), que recibe mucha relevancia y apaga el resto
+        # (como examples/quantized_qwen3.py de LXT). Solo visualización: el BOS sigue en el forward y en
+        # la relevancia. abs().max() y no .max(): hay relevancia negativa.
+        if input_ids[0, 0].item() != tokenizer.bos_token_id:
+            print(f"Aviso: el primer token es {tokens[0]!r}, no el BOS; se quita igual")
+        rel_sin_bos = relevance[1:] / relevance[1:].abs().max()
+        pdf_heatmap(tokens[1:], rel_sin_bos, path=str(paginas[1]), backend=backend)
+        # Tercer heatmap: solo el contexto, sin el BOS ni la pregunta (" Question: …"), normalizado con esos tokens.
+        n_ctx = len(tokenizer(prompt.split(" Question:")[0], add_special_tokens=True).input_ids)
+        rel_ctx = relevance[1:n_ctx] / relevance[1:n_ctx].abs().max()
+        pdf_heatmap(tokens[1:n_ctx], rel_ctx, path=str(paginas[2]), backend=backend)
+        # une los tres heatmaps en un solo PDF (pág. 1 completo, 2 sin BOS, 3 solo contexto) y borra los sueltos
+        writer = PdfWriter()
+        for p in paginas:
+            writer.append(p)
+        writer.write(HERE / f"loo_heatmap_{REEMPLAZO}.pdf")
+        for p in paginas:
+            p.unlink()
+        print(f"-> loo_heatmap_{REEMPLAZO}.pdf (3 páginas)")
     else:
         print("(PDF no generado: no se encontró xelatex ni pdflatex)")
 except Exception as err:

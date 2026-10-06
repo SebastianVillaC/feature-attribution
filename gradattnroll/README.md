@@ -1,6 +1,6 @@
 # Grad×AttnRoll: gradient-weighted attention rollout
 
-Script: `gradattnroll_llama.py` · Salida: `gradattnroll_heatmap.pdf` · Condiciones comunes: [README principal](../README.md)
+Script: `gradattnroll_llama.py` · Salida: `gradattnroll_heatmap.pdf` (3 páginas: completo, sin BOS, solo contexto) · Condiciones comunes: [README principal](../README.md)
 
 ## Cómo funciona el método
 
@@ -129,10 +129,10 @@ Para otra arquitectura hay que cambiar estas líneas:
 # línea 46: el módulo de la arquitectura
 from transformers.models.qwen2 import modeling_qwen2
 
-# línea 50: el modelo (o la variable de entorno MODEL)
+# línea 51: el modelo (o la variable de entorno MODEL)
 path = os.environ.get("MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
 
-# línea 60: la clase (manteniendo attn_implementation="eager")
+# línea 61: la clase (manteniendo attn_implementation="eager")
 model = modeling_qwen2.Qwen2ForCausalLM.from_pretrained(path, torch_dtype=DTYPE,
                                                         attn_implementation="eager").to(device)
 ```
@@ -140,9 +140,9 @@ model = modeling_qwen2.Qwen2ForCausalLM.from_pretrained(path, torch_dtype=DTYPE,
 Alternativa genérica: `AutoModelForCausalLM.from_pretrained(path, torch_dtype=DTYPE, attn_implementation="eager")`.
 
 A revisar después del cambio:
-- **`logits_to_keep=1` (línea 115):** GPT-2 no lo acepta; hay que quitarlo.
-- **Línea 106: `assert model.config.attention_dropout == 0.0`.** Igual que en IG: falla si el config no tiene ese
+- **`logits_to_keep=1` (línea 116):** GPT-2 no lo acepta; hay que quitarlo.
+- **Línea 107: `assert model.config.attention_dropout == 0.0`.** Igual que en IG: falla si el config no tiene ese
   atributo (`gemma-3-4b-it`, multimodal, lo guarda en `text_config`; GPT-2 usa `attn_pdrop`).
 - **dtype:** comparar una vez bf16 contra fp32, porque la diferencia entre eager y SDPA depende del modelo.
-- **BOS:** Qwen2.5 no antepone BOS; Llama y Gemma sí.
+- **BOS:** Qwen2.5 no antepone BOS; Llama y Gemma sí. La página sin BOS siempre quita el primer token: con un modelo sin BOS quitaría una palabra del texto (el script imprime un aviso).
 - **Memoria:** además del modelo, la atención eager crece con T² (ver Limitaciones).
