@@ -33,7 +33,7 @@ train = ds["train"] if N_TRAIN is None else ds["train"].shuffle(seed=0).select(r
 val   = ds["validation"]               # 872 ejemplos: es el set donde luego se mide fidelidad → NO se entrena con él
 
 # ---------- 1) Extraer h (sin gradiente, bf16) ----------
-base = AutoModel.from_pretrained(MODEL_ID, dtype=torch.bfloat16).to(dev).eval()
+base = AutoModel.from_pretrained(MODEL_ID, torch_dtype=torch.bfloat16).to(dev).eval()
 
 @torch.no_grad()
 def features(split):
@@ -69,7 +69,7 @@ for epoch in range(5):
 # ---------- 3) Empaquetar como LlamaForSequenceClassification ----------
 del base; torch.cuda.empty_cache()
 clf = LlamaForSequenceClassification.from_pretrained(
-    MODEL_ID, num_labels=2, dtype=torch.bfloat16,
+    MODEL_ID, num_labels=2, torch_dtype=torch.bfloat16,
     id2label={0: "negative", 1: "positive"}, label2id={"negative": 0, "positive": 1})
 clf.config.pad_token_id = tok.pad_token_id                  # necesario para que elija el último token no-pad
 clf.score.weight.data.copy_(W.weight.data.to(torch.bfloat16).cpu())

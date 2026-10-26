@@ -1,0 +1,38 @@
+Traceback (most recent call last):
+  File "/home/sebas/Projects/feature-attribution/faithfulnessMedition/attnlrp/faithfulness_attnlrp_cabezaLineal.py", line 42, in <module>
+    model = modeling_llama.LlamaForSequenceClassification.from_pretrained(PATH, dtype=torch.bfloat16).to(dev)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/sebas/Projects/feature-attribution/.venv/lib/python3.11/site-packages/transformers/modeling_utils.py", line 309, in _wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/sebas/Projects/feature-attribution/.venv/lib/python3.11/site-packages/transformers/modeling_utils.py", line 4325, in from_pretrained
+    config, model_kwargs = cls.config_class.from_pretrained(
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/sebas/Projects/feature-attribution/.venv/lib/python3.11/site-packages/transformers/configuration_utils.py", line 573, in from_pretrained
+    return cls.from_dict(config_dict, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/sebas/Projects/feature-attribution/.venv/lib/python3.11/site-packages/transformers/configuration_utils.py", line 770, in from_dict
+    logger.info(f"Model config {config}")
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/sebas/Projects/feature-attribution/.venv/lib/python3.11/site-packages/transformers/configuration_utils.py", line 802, in __repr__
+    return f"{self.__class__.__name__} {self.to_json_string()}"
+                                        ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/sebas/Projects/feature-attribution/.venv/lib/python3.11/site-packages/transformers/configuration_utils.py", line 917, in to_json_string
+    return json.dumps(config_dict, indent=2, sort_keys=True) + "\n"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/sebas/.local/share/mise/installs/python/3.11.16/lib/python3.11/json/__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "/home/sebas/.local/share/mise/installs/python/3.11.16/lib/python3.11/json/encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "/home/sebas/.local/share/mise/installs/python/3.11.16/lib/python3.11/json/encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "/home/sebas/.local/share/mise/installs/python/3.11.16/lib/python3.11/json/encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "/home/sebas/.local/share/mise/installs/python/3.11.16/lib/python3.11/json/encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "/home/sebas/.local/share/mise/installs/python/3.11.16/lib/python3.11/json/encoder.py", line 180, in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+TypeError: Object of type dtype is not JSON serializable

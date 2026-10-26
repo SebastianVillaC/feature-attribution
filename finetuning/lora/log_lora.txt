@@ -1,0 +1,29 @@
+prompt de ejemplo:
+<|begin_of_text|><|start_header_id|>system<|end_header_id|>
+
+Cutting Knowledge Date: December 2023
+Today Date: 26 Jul 2024
+
+<|eot_id|><|start_header_id|>user<|end_header_id|>
+
+Classify the sentiment of the movie review. Answer with exactly one word: positive or negative.
+
+Review: a gorgeous film.<|eot_id|><|start_header_id|>assistant<|end_header_id|>
+
+
+trainable params: 11,272,192 || all params: 1,247,086,592 || trainable%: 0.9039
+acc val (base, 0-shot, 200 ej.): 0.915
+`use_cache=True` is incompatible with gradient checkpointing. Setting `use_cache=False`.
+step 50/500  loss media(50) 0.2861
+step 100/500  loss media(50) 0.0964
+step 150/500  loss media(50) 0.1050
+step 200/500  loss media(50) 0.0936
+step 250/500  loss media(50) 0.0734
+step 300/500  loss media(50) 0.0819
+step 350/500  loss media(50) 0.0770
+step 400/500  loss media(50) 0.0791
+step 450/500  loss media(50) 0.0567
+step 500/500  loss media(50) 0.0802
+acc val (LoRA, 872 ej.): 0.9506880733944955
+acc val (fusionado, 872 ej.): 0.9529816513761468 | debe coincidir (± redondeo bf16) con 0.9506880733944955
+guardado en /home/sebas/Projects/feature-attribution/finetuning/modelos/llama32-1b-it_sst2_loraR16

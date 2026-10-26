@@ -66,7 +66,7 @@ def collate(batch):
         ids[k, :len(i)] = torch.tensor(i); lab[k, :len(l)] = torch.tensor(l); mask[k, :len(i)] = 1
     return ids.to(dev), mask.to(dev), lab.to(dev)
 
-model = AutoModelForCausalLM.from_pretrained(MODEL_ID, dtype=torch.bfloat16).to(dev)
+model = AutoModelForCausalLM.from_pretrained(MODEL_ID, torch_dtype=torch.bfloat16).to(dev)
 model.gradient_checkpointing_enable()                       # recalcula activaciones en el backward → menos VRAM
 model.enable_input_require_grads()                          # necesario con checkpointing + pesos base congelados
 model = get_peft_model(model, LoraConfig(
