@@ -1,6 +1,6 @@
 # Glosario
 
-Términos que aparecen en los cuatro métodos (LXT, IG, LOO, Grad×AttnRoll), sus README y sus scripts. Los
+Términos que aparecen en los tres métodos (LXT, IG, Grad×AttnRoll), sus README y sus scripts. Los
 ejemplos son de este proyecto: Llama-3.2-1B-Instruct con el prompt del Monte Everest.
 
 ## El modelo y su entrada
@@ -60,8 +60,8 @@ ejemplos son de este proyecto: Llama-3.2-1B-Instruct con el prompt del Monte Eve
 - **Gradiente × entrada:** multiplicar cada dimensión de la entrada por su gradiente. Es la forma en que LXT
   obtiene la relevancia (con el gradiente modificado por LRP) y la base de IG.
 - **`monkey_patch`:** reemplazar, mientras corre el programa, el código de algunas piezas del modelo. LXT lo usa
-  para que el backward calcule LRP en vez del gradiente normal. IG, LOO y Grad×AttnRoll no lo usan: necesitan
-  el gradiente real o solo el forward.
+  para que el backward calcule LRP en vez del gradiente normal. IG y Grad×AttnRoll no lo usan: necesitan
+  el gradiente real.
 - **Gradient checkpointing:** durante el forward no guarda todos los resultados intermedios y los recalcula en
   el backward. Usa menos memoria a cambio de más tiempo. Hugging Face solo lo activa con `model.train()`.
 - **`model.train()` / `model.eval()`:** modos del modelo. Solo cambian el comportamiento del **dropout**; como
@@ -74,14 +74,14 @@ ejemplos son de este proyecto: Llama-3.2-1B-Instruct con el prompt del Monte Eve
 - **Atribución / relevancia:** el número que un método asigna a cada token del prompt según cuánto aportó a la
   predicción. Rojo = a favor, azul = en contra.
 - **Relevancia por token:** los métodos producen un valor por dimensión del embedding (2048 por token) y se suman
-  para tener un número por token. LOO y Grad×AttnRoll dan directamente un valor por token.
+  para tener un número por token. Grad×AttnRoll da directamente un valor por token.
 - **Baseline / referencia:** la entrada "sin información" con la que se compara. Aquí es el vector cero. IG
-  recorre un camino desde el baseline hasta la entrada real; LOO reemplaza un token por el baseline.
+  recorre un camino desde el baseline hasta la entrada real.
 - **Conservación (LRP) / completeness (IG):** la propiedad de que la suma de las relevancias sea igual a lo que
   se explica (el logit, o el logit menos el del baseline). Sirve como diagnóstico: LXT llega a 0.55 del logit,
   IG tiene un error de 0.068.
-- **Aditivo:** un método es aditivo si la suma de sus relevancias tiene sentido (LXT, IG). LOO y Grad×AttnRoll no
-  lo son: sus valores sirven para ordenar tokens, no para sumarlos.
+- **Aditivo:** un método es aditivo si la suma de sus relevancias tiene sentido (LXT, IG). Grad×AttnRoll no
+  lo es: sus valores sirven para ordenar tokens, no para sumarlos.
 - **Normalización:** dividir las relevancias por el valor absoluto máximo, para que queden en [−1, 1] y se puedan
   pintar. Grad×AttnRoll usa [0, 1] porque no tiene negativos.
 - **Heatmap:** el PDF con el texto del prompt coloreado por relevancia (`lxt.utils.pdf_heatmap`, compilado con
@@ -97,7 +97,6 @@ ejemplos son de este proyecto: Llama-3.2-1B-Instruct con el prompt del Monte Eve
   AttnLRP agrega reglas para la atención. 1 forward + 1 backward.
 - **Integrated Gradients (IG):** promedia el gradiente a lo largo de un camino recto desde el baseline hasta la
   entrada, con m = `N_ITER` pasos (suma de Riemann). m forwards + m backwards.
-- **Leave-one-out (LOO):** ocluye un token a la vez y mide cuánto baja el logit. Solo forwards: T + 1.
 - **Grad×AttnRoll:** encadena las matrices de atención de todas las capas (**rollout**), ponderadas por su
   gradiente. 1 forward + 1 backward.
 
@@ -106,7 +105,7 @@ ejemplos son de este proyecto: Llama-3.2-1B-Instruct con el prompt del Monte Eve
 - **dtype:** el formato numérico con que se guardan los pesos y se hacen las cuentas.
 - **fp32 (float32):** 32 bits, ~7 dígitos de precisión.
 - **bf16 (bfloat16):** 16 bits, mismo rango que fp32 pero solo ~2–3 dígitos. Usa la mitad de memoria. Cerca de
-  25 solo puede representar pasos de 0.125. Es el dtype de los cuatro métodos (ver el README principal).
+  25 solo puede representar pasos de 0.125. Es el dtype de los tres métodos (ver el README principal).
 - **`.float()`:** convierte a fp32. Se usa antes de sumar muchos valores, para no perder precisión.
 - **SDPA / atención eager:** dos implementaciones de la misma atención. SDPA es más rápida pero no devuelve los
   pesos A; eager sí, y por eso la usa Grad×AttnRoll. En bf16 dan logits algo distintos (25.125 vs 25.875).

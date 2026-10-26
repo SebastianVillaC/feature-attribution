@@ -67,6 +67,20 @@ Copiar la línea del paper multiplica toda la relevancia por el logit una vez m�
   para Llama es `attnLRP` y no `cp_LRP`.
 - El paper usa Llama-3.1-8B en CUDA; aquí Llama-3.2-1B en MPS.
 
+## Sustento (fuentes)
+
+| Elemento de la implementación | Fuente | Cita / detalle |
+|---|---|---|
+| Reglas AttnLRP vía `lxt.efficient` + `monkey_patch` | Repositorio oficial [rachtibat/LRP-eXplains-Transformers](https://github.com/rachtibat/LRP-eXplains-Transformers) y su documentación ([lxt.readthedocs.io](https://lxt.readthedocs.io)) | Implementación de los autores del paper (lxt 2.1). |
+| Prompt del Monte Everest y token explicado | Paper de AttnLRP, Fig. A.4 (p. 22) | El mismo texto y pregunta, en LLaMa 2-7b: *"How high did they climb in 1922? According to the text, the 1922 expedition reached 8,"*. |
+| bf16 | Paper, App. B.1 (p. 21) | *"All computations are performed in the Brain Floating Point (bfloat16) half-precision format"*. |
+| Se explica el logit, sin softmax | Paper, §4.1.1 (p. 8) | *"we attribute all methods without the softmax at the classification output"*. |
+| Backward sembrado con el logit | Paper, App. B.1 (p. 22) | *"initiating the backward pass at the designated token positions with the logit output for LRP"*. Con `lxt.efficient` eso equivale a `backward()` + gradiente × entrada (ver la nota de arriba). |
+| Relevancia por token = suma sobre el embedding | Paper, App. B.2 (p. 23) | *"In the case of LLMs, we aggregated the relevance for each token"*. |
+
+Referencia: R. Achtibat et al., "AttnLRP: Attention-Aware Layer-Wise Relevance Propagation for Transformers",
+ICML 2024 (PDF en la raíz del proyecto; arXiv:2402.05602).
+
 ## Cómo cambiar de LLM
 
 Solo funciona con arquitecturas para las que lxt 2.1 tiene reglas:

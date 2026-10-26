@@ -1,0 +1,14 @@
+Review: it 's definitely an improvement on the first blade , since it does n't take itself so deadly seriously .
+Sentiment: positive
+
+Review: this is a heartfelt story ... it just is n't a very involving one .
+Sentiment: negative
+
+Review: the film is insightful about kissinger 's background and history .
+Sentiment: positive
+
+Review: there 's the plot , and a maddeningly insistent and repetitive piano score that made me want to scream .
+Sentiment: negative
+
+Review: {sentence}
+Sentiment:

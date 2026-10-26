@@ -1,11 +1,13 @@
 """
 Grad×AttnRoll (gradient-weighted attention rollout) sobre Llama-3.2-1B-Instruct, en las mismas condiciones
-que LXT/lxt_llama.py, IG/ig_llama.py y loo/loo_llama.py: mismo modelo, mismo dtype (bf16), mismo prompt;
+que LXT/lxt_llama.py e IG/ig_llama.py: mismo modelo, mismo dtype (bf16), mismo prompt;
 se explica el logit máximo en la última posición y se obtiene la relevancia por token de entrada.
 
 Método: Chefer, Gur & Wolf (ICCV 2021a), tal como lo describe y evalúa el paper de AttnLRP
 (Achtibat et al., ICML 2024, App. A.1.4 y B.3). En LLaMa 2-7b obtuvo ΔA = 1.61 (IMDB) y 9.79 (Wikipedia),
-el mejor método no-LRP de la Tabla 1.
+el mejor método no-LRP de la Tabla 1. El cálculo sigue el código oficial de Chefer
+(github.com/hila-chefer/Transformer-MM-Explainability, lxmert/lxmert/src/ExplanationGenerator.py):
+avg_heads = (grad * cam).clamp(min=0).mean(heads); R = eye; R += cam @ R; objetivo = logit (sin softmax).
 
 Por capa l, con A_l (h × T × T) los pesos de atención tras la softmax y ∇A_l = ∂f/∂A_l:
 
@@ -24,9 +26,9 @@ Por capa l, con A_l (h × T × T) los pesos de atención tras la softmax y ∇A_
 Requiere los pesos de atención explícitos: attn_implementation="eager" (sin SDPA/FlashAttention), igual que
 en el benchmark del paper (App. B.8). Coste: 1 forward + 1 backward, como LXT.
 
-dtype: bf16, como LXT, IG y LOO. Medido con este modelo y prompt (414 tokens, MPS), contra fp32:
+dtype: bf16, como LXT e IG. Medido con este modelo y prompt (414 tokens, MPS), contra fp32:
   - Spearman 0.9999 sobre los tokens de contexto, top-20 idéntico, diferencia máxima en el heatmap 0.003.
-  - En bf16 la atención eager no da el mismo logit que SDPA: 25.875 contra 25.125 (el de LXT, IG y LOO).
+  - En bf16 la atención eager no da el mismo logit que SDPA: 25.875 contra 25.125 (el de LXT e IG).
     En fp32 las dos coinciden (25.946). El token explicado es el mismo ('320').
 
 Salidas:

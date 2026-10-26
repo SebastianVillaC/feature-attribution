@@ -81,20 +81,44 @@ distintas.
 - **Costo:** cada paso es un forward + backward sobre todo el prompt. Con prompts largos o modelos grandes el
   tiempo crece linealmente con m.
 
+## Sustento (fuentes)
+
+Cada elemento del script tiene respaldo en el paper de AttnLRP (que comparó contra IG así), en el código de
+zennit 0.5.1 o en el paper original de IG:
+
+| Elemento de la implementación | Fuente | Cita / detalle |
+|---|---|---|
+| IG con zennit y sus valores por defecto | AttnLRP, App. A.1.2 (p. 13) | *"We utilize zennit (Anders et al., 2021) and its default settings to compute Integrated Gradients attribution maps i.e. m = 20."* |
+| Baseline cero | zennit `IntegratedGradients` (`zennit/attribution.py`) y Sundararajan et al., §3 | `baseline_fn` por defecto = `torch.zeros_like`. *"For text based networks, we have found that the all-zero input embedding vector is a good baseline."* |
+| Suma de Riemann por la derecha, multiplicada por (x − x′) | zennit `IntegratedGradients.forward`; Sundararajan et al., ec. 3; AttnLRP, ec. 21 | `for alpha in torch.linspace(1/n_iter, 1, n_iter)` … `result *= (input - baseline)`. Es la fórmula del docstring. |
+| Backward iniciado con 1 (`lambda out: torch.ones_like(out)`) | AttnLRP, App. B.1 (p. 22) | *"…with the logit output for LRP and with the value 1 for all other baselines"*. Hay que pasarlo explícito: el `attr_output` por defecto de zennit es la identidad, que sembraría el backward con el logit. |
+| Se explica el logit, sin softmax | AttnLRP, §4.1.1 (p. 8) | *"we attribute all methods without the softmax at the classification output"*. |
+| Relevancia por token = suma sobre el embedding | AttnLRP, App. B.2 (p. 23) | *"In the case of LLMs, we aggregated the relevance for each token"*. |
+| bf16 | AttnLRP, App. B.1 (p. 21) | *"All computations are performed in the Brain Floating Point (bfloat16) half-precision format"*. |
+| **m = 50 en vez de 20** (única desviación) | Sundararajan et al., §5 | *"somewhere between 20 and 300 steps are enough to approximate the integral (within 5%); we recommend that developers check that the attributions approximately adds up to the difference beween the score at the input and that at the baseline […], and if not increase the step-size m."* Con m = 20 el error de completeness es 0.42, así que se aplica esa regla (ver arriba). |
+| Completeness como diagnóstico | Sundararajan et al., Proposición 1 | Σ IG = f(x) − f(x′). |
+
+Referencias:
+- R. Achtibat et al., "AttnLRP: Attention-Aware Layer-Wise Relevance Propagation for Transformers", ICML 2024
+  (PDF en la raíz del proyecto; arXiv:2402.05602).
+- M. Sundararajan, A. Taly, Q. Yan, "Axiomatic Attribution for Deep Networks", ICML 2017 (arXiv:1703.01365).
+- C. J. Anders et al., "Software for Dataset-wide XAI: From Local Explanations to Global Insights with Zennit,
+  CoRelAy, and ViRelAy", arXiv:2106.13200, 2021. Código: [chr5tphr/zennit](https://github.com/chr5tphr/zennit).
+
 ## Cómo cambiar de LLM
 
 IG no depende de la arquitectura: sirve cualquier causal LM de transformers que acepte `inputs_embeds` y
 `logits_to_keep`. En transformers 4.52 lo aceptan Llama, Qwen2, Qwen3 y Gemma3; GPT-2 no, y ahí hay que quitar
-`logits_to_keep=1` de la línea 129. Líneas a modificar:
+`logits_to_keep=1` de la línea 132. Líneas a modificar:
 
 ```python
-# línea 50: el módulo de la arquitectura
+# línea 53: el módulo de la arquitectura
 from transformers.models.qwen2 import modeling_qwen2
 
-# línea 54: el modelo
+# línea 57: el modelo
 path = 'Qwen/Qwen2.5-1.5B-Instruct'
 
-# línea 67: la clase
+# línea 70: la clase
 model = modeling_qwen2.Qwen2ForCausalLM.from_pretrained(path, torch_dtype=DTYPE).to(device)
 ```
 
@@ -102,7 +126,7 @@ Alternativa genérica: `from transformers import AutoModelForCausalLM` y
 `AutoModelForCausalLM.from_pretrained(path, torch_dtype=DTYPE)`.
 
 A revisar después del cambio:
-- **Línea 111: `assert model.config.attention_dropout == 0.0`.** Protege el uso de `model.train()`. Si el config
+- **Línea 114: `assert model.config.attention_dropout == 0.0`.** Protege el uso de `model.train()`. Si el config
   no tiene ese atributo (p. ej. `gemma-3-4b-it`, que es multimodal y lo guarda en `text_config`; o GPT-2, que
   usa `attn_pdrop`), falla. Hay que verificar a mano que el dropout sea 0 y adaptar la línea.
 - **`N_ITER`:** los números de arriba son de Llama-3.2-1B. Con otro modelo hay que mirar la completeness impresa

@@ -21,7 +21,10 @@ Elección de m (medido con este modelo y prompt, 414 tokens, bf16, en MPS):
     m = 50           completeness 0.068  43 s   11 tokens
     m = 100          completeness 0.085  83 s
   Con m = 20 la integral desde el baseline cero no converge (RMSNorm amplifica los gradientes cerca de
-  α ≈ 0); m = 50 llega a la misma completeness que m = 100 en la mitad de tiempo. La memoria no crece
+  α ≈ 0); m = 50 llega a la misma completeness que m = 100 en la mitad de tiempo. Es la regla del paper
+  de IG (Sundararajan et al., ICML 2017, §5): "check that the attributions approximately adds up to the
+  difference beween the score at the input and that at the baseline […], and if not increase the step-size
+  m". El baseline cero también viene de ahí (§3): "all-zero input embedding vector". La memoria no crece
   con m: los pasos se calculan de a uno. La relevancia del BOS es inestable (cambia de signo entre m).
 Otras mediciones (con una versión anterior del prompt, 423 tokens):
   - bf16 vs fp32 cambia poco el resultado; acumular la integral o calcular el logit en fp32 no cambia nada.
