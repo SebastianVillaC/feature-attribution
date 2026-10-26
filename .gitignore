@@ -35,3 +35,5 @@ relevance_sentences.csv
 # Los heatmaps en PDF se versionan porque son los resultados.
 # Para no versionarlos, descomentar:
 # *.pdf
+modelos/
+*.safetensors
