@@ -54,7 +54,7 @@ ejemplos son de este proyecto: Llama-3.2-1B-Instruct con el prompt del Monte Eve
   hacia la entrada y cuesta más o menos lo mismo que un forward. En PyTorch: `f.backward()` o
   `torch.autograd.grad(f, x)`.
 - **Iniciar el backward con 1:** el backward empieza con un valor en la salida. Con 1 se obtiene el gradiente
-  de f tal cual. LXT con `lxt.efficient` también usa `backward()` simple (ver [`attnlrp/README.md`](../attnlrp/README.md)).
+  de f tal cual. LXT con `lxt.efficient` también usa `backward()` simple (ver [`attnlrp/README.md`](../attribution/attnlrp/README.md)).
 - **`requires_grad`:** marca qué tensores necesitan gradiente. Se desactiva en los **parámetros** (pesos) del
   modelo, porque solo interesa el gradiente respecto a la entrada; así se ahorra memoria.
 - **Gradiente × entrada:** multiplicar cada dimensión de la entrada por su gradiente. Es la forma en que LXT

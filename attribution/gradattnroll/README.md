@@ -1,6 +1,6 @@
 # Grad×AttnRoll (gradient-weighted attention rollout)
 
-Script: `gradattnroll_llama.py` · Salida: `gradattnroll_heatmap.pdf` (3 páginas: completo, sin BOS, solo contexto) · Condiciones comunes: [notas técnicas](../docs/notas-tecnicas.md)
+Script: `gradattnroll_llama.py` · Salida: `gradattnroll_heatmap.pdf` (3 páginas: completo, sin BOS, solo contexto) · Condiciones comunes: [notas técnicas](../../docs/notas-tecnicas.md)
 
 ## Cómo funciona
 

@@ -1,6 +1,6 @@
 # Integrated Gradients (IG)
 
-Script: `ig_llama.py` · Salida: `ig_heatmap_<baseline>_m<N_ITER>.pdf` (3 páginas: completo, sin BOS, solo contexto) · Condiciones comunes: [notas técnicas](../docs/notas-tecnicas.md)
+Script: `ig_llama.py` · Salida: `ig_heatmap_<baseline>_m<N_ITER>.pdf` (3 páginas: completo, sin BOS, solo contexto) · Condiciones comunes: [notas técnicas](../../docs/notas-tecnicas.md)
 
 ## Cómo funciona
 

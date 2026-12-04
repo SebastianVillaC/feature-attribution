@@ -1,6 +1,6 @@
 # Notas técnicas
 
-Decisiones comunes a los tres métodos de atribución ([AttnLRP](../attnlrp/README.md), [Integrated Gradients](../ig/README.md) y [Grad×AttnRoll](../gradattnroll/README.md)), para que la única diferencia entre sus heatmaps sea el método. Los términos están explicados en el [glosario](glosario.md).
+Decisiones comunes a los tres métodos de atribución ([AttnLRP](../attribution/attnlrp/README.md), [Integrated Gradients](../attribution/ig/README.md) y [Grad×AttnRoll](../attribution/gradattnroll/README.md)), para que la única diferencia entre sus heatmaps sea el método. Los términos están explicados en el [glosario](glosario.md).
 
 ## Condiciones comunes a los tres métodos
 
@@ -68,7 +68,7 @@ en IG cambia de signo según `N_ITER`. En Grad×AttnRoll es
 estable, pero es el 2.º token más rojo (0.74): el rollout sigue la atención, y el BOS recibe mucha.
 Como la normalización incluye el BOS, si su valor es grande apaga el color del resto del texto.
 Por eso cada PDF tiene una segunda página sin el BOS: quita el primer token y vuelve a normalizar con el
-resto (`r[1:] / r[1:].abs().max()`), como `examples/quantized_qwen3.py` de LXT y `attnlrp/dementia/quickStart_dementia_min.py`.
+resto (`r[1:] / r[1:].abs().max()`), como `examples/quantized_qwen3.py` de LXT y `attribution/attnlrp/dementia/quickStart_dementia_min.py`.
 Se usa `abs().max()` y no `.max()` (como en el ejemplo de LXT) porque hay relevancia negativa. Es solo visualización:
 el BOS sigue en el forward y en la relevancia, y el heatmap completo no cambia. Con este prompt el BOS no es el
 token de mayor |relevancia| en ningún método (lo es `320`, o `Context` en IG), así que la página sin BOS casi no
@@ -77,7 +77,7 @@ Qwen2.5, que no lo antepone), el script imprime un aviso y lo quita igual.
 
 La tercera página muestra solo el texto del contexto, sin el BOS y sin
 " Question: …", normalizado con esos tokens. El corte se calcula con `prompt.split(" Question:")`, como en
-`attnlrp/dementia/quickStart_dementia_min.py`, y es propio de este prompt: con otro prompt hay que cambiarlo.
+`attribution/attnlrp/dementia/quickStart_dementia_min.py`, y es propio de este prompt: con otro prompt hay que cambiarlo.
 Todos los tokens del contexto conservan su color, también `320`. Como `320` es el token más relevante del
 contexto en LXT y Grad×AttnRoll (en LXT, 2.78 frente a 1.50 del más fuerte de la pregunta y 1.29 del BOS),
 el resto del texto sigue viéndose pálido en esos métodos.
@@ -94,6 +94,6 @@ Se puede ver en `AutoConfig.from_pretrained(path).model_type`.
 | IG | Cualquier causal LM de transformers que acepte `inputs_embeds` y `logits_to_keep` (GPT-2 no lo acepta). Hay que revisar el `assert` de `attention_dropout` y volver a elegir `N_ITER`. |
 | Grad×AttnRoll | Como IG (`inputs_embeds`, `logits_to_keep`, `assert` de `attention_dropout`), y además el modelo debe soportar `attn_implementation="eager"` y `output_attentions=True`. La memoria crece con T². Para modelos de arquitectura `llama` basta con la variable de entorno `MODEL`. |
 
-Los pasos concretos están en el README de cada carpeta: [AttnLRP](../attnlrp/README.md), [IG](../ig/README.md) y [Grad×AttnRoll](../gradattnroll/README.md). Después de cambiar de modelo, las mediciones de este
+Los pasos concretos están en el README de cada carpeta: [AttnLRP](../attribution/attnlrp/README.md), [IG](../attribution/ig/README.md) y [Grad×AttnRoll](../attribution/gradattnroll/README.md). Después de cambiar de modelo, las mediciones de este
 proyecto (N_ITER = 50, bf16 en Grad×AttnRoll) dejan de valer: hay que revisar la completeness de IG y
 comparar Grad×AttnRoll en bf16 contra fp32.

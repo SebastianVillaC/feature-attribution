@@ -1,7 +1,10 @@
 # Ajuste fino
 
-Dos formas de adaptar `meta-llama/Llama-3.2-1B-Instruct` a la clasificación de sentimiento de SST-2, para
-obtener modelos cuya decisión se pueda atribuir y medir con [faithfulness](../faithfulness/README.md). Las dos
+Esta carpeta no es un experimento independiente: produce los modelos clasificadores sobre los que se mide la
+fidelidad de las atribuciones en [faithfulness](../faithfulness/README.md). Replica el setup del artículo de
+AttnLRP, que evalúa la fidelidad sobre un LLM adaptado a una tarea de clasificación.
+
+Hay dos formas de adaptar `meta-llama/Llama-3.2-1B-Instruct` a la clasificación de sentimiento de SST-2. Las dos
 dejan un modelo estándar de transformers que LXT puede parchear sin cambios.
 
 | Ruta | Script | Qué se entrena | Modelo resultante |

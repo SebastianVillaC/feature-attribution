@@ -1,6 +1,6 @@
 # AttnLRP (Layer-wise Relevance Propagation para transformers)
 
-Script: `lxt_llama.py` · Salida: `lxt_llama_heatmap_mps.pdf` (3 páginas: completo, sin BOS, solo contexto) · Condiciones comunes: [notas técnicas](../docs/notas-tecnicas.md)
+Script: `lxt_llama.py` · Salida: `lxt_llama_heatmap_mps.pdf` (3 páginas: completo, sin BOS, solo contexto) · Condiciones comunes: [notas técnicas](../../docs/notas-tecnicas.md)
 
 ## Cómo funciona
 
@@ -35,7 +35,7 @@ relevancia de cada entrada es **gradiente × entrada**. Cuesta lo mismo que un g
 5. Toma el logit máximo de la última posición e imprime el top-5.
 6. `max_logits.backward()` → `relevance = (grad * input).float().sum(-1)`.
 7. Imprime la conservación `ΣR / logit`, normaliza a [-1, 1] y guarda el PDF.
-8. Guarda un segundo PDF sin el BOS, renormalizado con el resto de los tokens (ver [el token BOS](../docs/notas-tecnicas.md#el-token-bos)).
+8. Guarda un segundo PDF sin el BOS, renormalizado con el resto de los tokens (ver [el token BOS](../../docs/notas-tecnicas.md#el-token-bos)).
 
 ## Parámetros
 
@@ -43,7 +43,7 @@ relevancia de cada entrada es **gradiente × entrada**. Cuesta lo mismo que un g
 |---|---|---|
 | `path` | `'meta-llama/Llama-3.2-1B-Instruct'` | Modelo común a los tres métodos. |
 | `device_map` | `'mps'` | Mac. En una GPU NVIDIA: `'cuda'`. |
-| `torch_dtype` | `torch.bfloat16` | El del paper; ver [bf16 vs fp32](../docs/notas-tecnicas.md#bfloat16-vs-float32). |
+| `torch_dtype` | `torch.bfloat16` | El del paper; ver [bf16 vs fp32](../../docs/notas-tecnicas.md#bfloat16-vs-float32). |
 | `PYTORCH_ENABLE_MPS_FALLBACK=1` | activado | Si una operación no existe en Metal, cae a CPU en vez de fallar. |
 | `max_logits.backward()` | sin argumento | Ver la nota de abajo. |
 | `.float()` antes de `.sum(-1)` | fp32 | Suma de 2048 dimensiones con precisión. |

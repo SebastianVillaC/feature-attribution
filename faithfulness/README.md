@@ -1,6 +1,6 @@
 # Medición de fidelidad
 
-Mide si una atribución refleja el cómputo real del modelo, perturbando la entrada en el orden que dicta la
+Evalúa los métodos de [attribution](../attribution/README.md): mide si una atribución refleja el cómputo real del modelo, perturbando la entrada en el orden que dicta la
 atribución. Sigue el protocolo del artículo de AttnLRP (Achtibat et al., 2024, §4.1, Tabla 1, ec. 32 y Ap. B.2),
 con la métrica de Blücher et al. (2024).
 

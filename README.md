@@ -2,8 +2,8 @@
 
 Implementación y comparación de métodos de **atribución de características** (*feature attribution*) sobre
 modelos de lenguaje grandes: qué tokens de la entrada sustentan la predicción del modelo. El repositorio incluye
-tres métodos de atribución, dos formas de ajuste fino del modelo y una medición de **fidelidad** de las
-atribuciones por perturbación de la entrada.
+tres métodos de atribución, una medición de **fidelidad** que los evalúa por perturbación de la entrada y
+dos modelos ajustados por fine-tuning sobre los que se aplica esa medición.
 
 La base del proyecto es el artículo de AttnLRP (Achtibat et al., ICML 2024). Los tres métodos y el protocolo
 de fidelidad siguen la configuración de ese artículo; cada desviación está documentada en el README de su carpeta.
@@ -12,32 +12,31 @@ de fidelidad siguen la configuración de ese artículo; cada desviación está d
 
 | Carpeta | Contenido | Documentación |
 |---|---|---|
-| `attnlrp/` | AttnLRP con la librería LXT, más una prueba sobre una nota clínica sintética | [README](attnlrp/README.md) |
-| `ig/` | Integrated Gradients con zennit | [README](ig/README.md) |
-| `gradattnroll/` | Grad×AttnRoll (gradient-weighted attention rollout) | [README](gradattnroll/README.md) |
-| `finetuning/` | Ajuste fino sobre SST-2: cabeza lineal sobre el modelo congelado y LoRA | [README](finetuning/README.md) |
-| `faithfulness/` | Medición de fidelidad de las atribuciones por perturbación de la entrada | [README](faithfulness/README.md) |
+| `attribution/` | Los tres métodos de atribución de tokens, que generan el heatmap de relevancia sobre el texto | [README](attribution/README.md) |
+| `faithfulness/` | Evaluación de los métodos: fidelidad de las atribuciones por perturbación de la entrada | [README](faithfulness/README.md) |
+| `finetuning/` | Modelos clasificadores sobre SST-2 (cabeza lineal y LoRA) sobre los que se mide la fidelidad | [README](finetuning/README.md) |
 | `docs/` | Notas técnicas comunes y glosario | [Notas técnicas](docs/notas-tecnicas.md) · [Glosario](docs/glosario.md) |
 
 ## Estructura
 
 ```
 faMethods/
-├── attnlrp/
-│   ├── lxt_llama.py            # heatmap AttnLRP sobre el prompt de referencia
-│   ├── analyze_relevance.py    # agrega la relevancia de subtoken a palabra y a frase
-│   └── dementia/               # prueba sobre una nota clínica sintética (1B y 3B)
-├── ig/
-│   └── ig_llama.py
-├── gradattnroll/
-│   └── gradattnroll_llama.py
-├── finetuning/
+├── attribution/                # métodos de atribución de tokens
+│   ├── attnlrp/                # AttnLRP, implementado con la librería LXT
+│   │   ├── lxt_llama.py
+│   │   ├── analyze_relevance.py
+│   │   └── dementia/           # prueba sobre una nota clínica sintética (1B y 3B)
+│   ├── ig/                     # Integrated Gradients, implementado con zennit
+│   │   └── ig_llama.py
+│   └── gradattnroll/           # Grad×AttnRoll, implementación propia
+│       └── gradattnroll_llama.py
+├── faithfulness/               # evaluación de los métodos de atribución
+│   ├── faithfulness.py         # métrica compartida por todos los métodos
+│   └── attnlrp/                # fidelidad de AttnLRP sobre el modelo base y los ajustados
+├── finetuning/                 # modelos sobre los que se mide la fidelidad
 │   ├── cabeza_lineal/ft_cabeza_lineal.py
 │   ├── lora/ft_lora.py
 │   └── requirements.txt        # entorno con CUDA usado para el ajuste fino
-├── faithfulness/
-│   ├── faithfulness.py         # métrica compartida por todos los métodos
-│   └── attnlrp/                # fidelidad de AttnLRP sobre el modelo base y los ajustados
 ├── docs/
 │   ├── notas-tecnicas.md
 │   └── glosario.md
@@ -68,9 +67,9 @@ Los scripts calculan sus rutas a partir de su propia ubicación, así que se pue
 Métodos de atribución (cada uno genera un PDF de tres páginas: heatmap completo, sin BOS y solo contexto):
 
 ```bash
-venv/bin/python attnlrp/lxt_llama.py
-venv/bin/python ig/ig_llama.py
-venv/bin/python gradattnroll/gradattnroll_llama.py
+venv/bin/python attribution/attnlrp/lxt_llama.py
+venv/bin/python attribution/ig/ig_llama.py
+venv/bin/python attribution/gradattnroll/gradattnroll_llama.py
 ```
 
 Ajuste fino y medición de fidelidad:
