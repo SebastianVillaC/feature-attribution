@@ -1,8 +1,8 @@
-# IG: Integrated Gradients
+# Integrated Gradients (IG)
 
-Script: `ig_llama.py` · Salida: `ig_heatmap_<baseline>_m<N_ITER>.pdf` (3 páginas: completo, sin BOS, solo contexto) · Condiciones comunes: [README principal](../README.md)
+Script: `ig_llama.py` · Salida: `ig_heatmap_<baseline>_m<N_ITER>.pdf` (3 páginas: completo, sin BOS, solo contexto) · Condiciones comunes: [notas técnicas](../docs/notas-tecnicas.md)
 
-## Cómo funciona el método
+## Cómo funciona
 
 El gradiente dice cuánto cambia el logit si se mueve un poco la entrada, pero solo **localmente**. Integrated
 Gradients (Sundararajan et al., 2017) recorre un camino recto desde una entrada de referencia (el **baseline**
@@ -34,7 +34,7 @@ convergió (faltan pasos). El script imprime el error relativo `|ΣIG − Δf| /
 - Antes de IG imprime la respuesta greedy (`N_GEN` tokens) y el top-5. Al final imprime la completeness y los
   10 tokens más relevantes.
 
-## Variables y valores
+## Parámetros
 
 | Variable | Valor | Opciones | Por qué |
 |---|---|---|---|
@@ -81,7 +81,7 @@ distintas.
 - **Costo:** cada paso es un forward + backward sobre todo el prompt. Con prompts largos o modelos grandes el
   tiempo crece linealmente con m.
 
-## Sustento (fuentes)
+## Fuentes
 
 Cada elemento del script tiene respaldo en el paper de AttnLRP (que comparó contra IG así), en el código de
 zennit 0.5.1 o en el paper original de IG:
@@ -100,12 +100,12 @@ zennit 0.5.1 o en el paper original de IG:
 
 Referencias:
 - R. Achtibat et al., "AttnLRP: Attention-Aware Layer-Wise Relevance Propagation for Transformers", ICML 2024
-  (PDF en la raíz del proyecto; arXiv:2402.05602).
+  ([arXiv:2402.05602](https://arxiv.org/abs/2402.05602)).
 - M. Sundararajan, A. Taly, Q. Yan, "Axiomatic Attribution for Deep Networks", ICML 2017 (arXiv:1703.01365).
 - C. J. Anders et al., "Software for Dataset-wide XAI: From Local Explanations to Global Insights with Zennit,
   CoRelAy, and ViRelAy", arXiv:2106.13200, 2021. Código: [chr5tphr/zennit](https://github.com/chr5tphr/zennit).
 
-## Cómo cambiar de LLM
+## Cambiar de modelo
 
 IG no depende de la arquitectura: sirve cualquier causal LM de transformers que acepte `inputs_embeds` y
 `logits_to_keep`. En transformers 4.52 lo aceptan Llama, Qwen2, Qwen3 y Gemma3; GPT-2 no, y ahí hay que quitar

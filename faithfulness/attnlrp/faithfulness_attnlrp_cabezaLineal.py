@@ -2,7 +2,7 @@
 Faithfulness de AttnLRP (LXT, implementación eficiente) · Llama-3.2-1B-Instruct + cabeza lineal · SST-2 sin prompt.
 
 Modelo: el setup del paper para IMDB (Achtibat et al., ICML 2024, Ap. B.1, pp. 22–23): LLM congelado + capa
-lineal final entrenada. Aquí: finetuning/cabezaLineal → LlamaForSequenceClassification (`score`, W ∈ R^{2×2048}).
+lineal final entrenada. Aquí: finetuning/cabeza_lineal → LlamaForSequenceClassification (`score`, W ∈ R^{2×2048}).
 
 Protocolo (idéntico al script 4-shot):
   §4.1 (p. 7)      perturbación de entrada como medida de faithfulness
@@ -26,7 +26,7 @@ from transformers import AutoTokenizer
 from transformers.models.llama import modeling_llama   # el MÓDULO de Llama: es lo que LXT parchea
 from lxt.efficient import monkey_patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # faithfulnessMedition/
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # faithfulness/
 from faithfulness import delta_A
 
 # Parchea las clases de modeling_llama ANTES de cargar. LlamaForSequenceClassification usa el mismo
@@ -34,7 +34,7 @@ from faithfulness import delta_A
 # lineal la regla ε de LRP coincide con gradiente × entrada, que es lo que propaga LXT eficiente.
 monkey_patch(modeling_llama)
 
-ROOT = Path(__file__).resolve().parents[2]            # raíz del repo (faithfulnessMedition/<carpeta>/script.py)
+ROOT = Path(__file__).resolve().parents[2]            # raíz del repo (faithfulness/<carpeta>/script.py)
 PATH = ROOT / "finetuning" / "modelos" / "llama32-1b-it_sst2_cabezaLineal"
 N_SAMPLES = 20                                        # máx. 872 (validación completa)
 dev = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"

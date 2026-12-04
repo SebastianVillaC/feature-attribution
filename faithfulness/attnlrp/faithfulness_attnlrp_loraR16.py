@@ -28,7 +28,7 @@ from transformers import AutoTokenizer
 from transformers.models.llama import modeling_llama
 from lxt.efficient import monkey_patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # faithfulnessMedition/
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # faithfulness/
 from faithfulness import delta_A
 
 monkey_patch(modeling_llama)                          # antes de cargar el modelo

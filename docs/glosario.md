@@ -54,7 +54,7 @@ ejemplos son de este proyecto: Llama-3.2-1B-Instruct con el prompt del Monte Eve
   hacia la entrada y cuesta más o menos lo mismo que un forward. En PyTorch: `f.backward()` o
   `torch.autograd.grad(f, x)`.
 - **Iniciar el backward con 1:** el backward empieza con un valor en la salida. Con 1 se obtiene el gradiente
-  de f tal cual. LXT con `lxt.efficient` también usa `backward()` simple (ver `LXT/README.md`).
+  de f tal cual. LXT con `lxt.efficient` también usa `backward()` simple (ver [`attnlrp/README.md`](../attnlrp/README.md)).
 - **`requires_grad`:** marca qué tensores necesitan gradiente. Se desactiva en los **parámetros** (pesos) del
   modelo, porque solo interesa el gradiente respecto a la entrada; así se ahorra memoria.
 - **Gradiente × entrada:** multiplicar cada dimensión de la entrada por su gradiente. Es la forma en que LXT
@@ -105,7 +105,7 @@ ejemplos son de este proyecto: Llama-3.2-1B-Instruct con el prompt del Monte Eve
 - **dtype:** el formato numérico con que se guardan los pesos y se hacen las cuentas.
 - **fp32 (float32):** 32 bits, ~7 dígitos de precisión.
 - **bf16 (bfloat16):** 16 bits, mismo rango que fp32 pero solo ~2–3 dígitos. Usa la mitad de memoria. Cerca de
-  25 solo puede representar pasos de 0.125. Es el dtype de los tres métodos (ver el README principal).
+  25 solo puede representar pasos de 0.125. Es el dtype de los tres métodos (ver [notas técnicas](notas-tecnicas.md#bfloat16-vs-float32)).
 - **`.float()`:** convierte a fp32. Se usa antes de sumar muchos valores, para no perder precisión.
 - **SDPA / atención eager:** dos implementaciones de la misma atención. SDPA es más rápida pero no devuelve los
   pesos A; eager sí, y por eso la usa Grad×AttnRoll. En bf16 dan logits algo distintos (25.125 vs 25.875).

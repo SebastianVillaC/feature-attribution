@@ -1,8 +1,8 @@
-# LXT: AttnLRP
+# AttnLRP (Layer-wise Relevance Propagation para transformers)
 
-Script: `lxt_llama.py` · Salida: `lxt_llama_heatmap_mps.pdf` (3 páginas: completo, sin BOS, solo contexto) · Condiciones comunes: [README principal](../README.md)
+Script: `lxt_llama.py` · Salida: `lxt_llama_heatmap_mps.pdf` (3 páginas: completo, sin BOS, solo contexto) · Condiciones comunes: [notas técnicas](../docs/notas-tecnicas.md)
 
-## Cómo funciona el método
+## Cómo funciona
 
 **Layer-wise Relevance Propagation (LRP)** parte del valor que se quiere explicar (aquí, el logit del token
 predicho) y lo reparte hacia atrás, capa por capa, entre las entradas de cada capa. Cada una recibe una parte
@@ -24,7 +24,7 @@ clásico no trataba bien. Los números de abajo son los que usa `lxt.efficient` 
 `forward` de esas piezas para que su backward sea el de LRP. Después basta con un backward normal, y la
 relevancia de cada entrada es **gradiente × entrada**. Cuesta lo mismo que un gradiente: un forward más un backward.
 
-## Implementación, paso a paso
+## Implementación
 
 1. `monkey_patch(modeling_llama)` parchea `LlamaMLP`, `LlamaRMSNorm`, `Dropout` y las funciones de atención.
    **Antes** de cargar el modelo.
@@ -35,15 +35,15 @@ relevancia de cada entrada es **gradiente × entrada**. Cuesta lo mismo que un g
 5. Toma el logit máximo de la última posición e imprime el top-5.
 6. `max_logits.backward()` → `relevance = (grad * input).float().sum(-1)`.
 7. Imprime la conservación `ΣR / logit`, normaliza a [-1, 1] y guarda el PDF.
-8. Guarda un segundo PDF sin el BOS, renormalizado con el resto de los tokens (ver el README principal).
+8. Guarda un segundo PDF sin el BOS, renormalizado con el resto de los tokens (ver [el token BOS](../docs/notas-tecnicas.md#el-token-bos)).
 
-## Variables y valores
+## Parámetros
 
 | Variable / línea | Valor | Por qué |
 |---|---|---|
 | `path` | `'meta-llama/Llama-3.2-1B-Instruct'` | Modelo común a los tres métodos. |
 | `device_map` | `'mps'` | Mac. En una GPU NVIDIA: `'cuda'`. |
-| `torch_dtype` | `torch.bfloat16` | El del paper; ver el README principal. |
+| `torch_dtype` | `torch.bfloat16` | El del paper; ver [bf16 vs fp32](../docs/notas-tecnicas.md#bfloat16-vs-float32). |
 | `PYTORCH_ENABLE_MPS_FALLBACK=1` | activado | Si una operación no existe en Metal, cae a CPU en vez de fallar. |
 | `max_logits.backward()` | sin argumento | Ver la nota de abajo. |
 | `.float()` antes de `.sum(-1)` | fp32 | Suma de 2048 dimensiones con precisión. |
@@ -67,7 +67,7 @@ Copiar la línea del paper multiplica toda la relevancia por el logit una vez m�
   para Llama es `attnLRP` y no `cp_LRP`.
 - El paper usa Llama-3.1-8B en CUDA; aquí Llama-3.2-1B en MPS.
 
-## Sustento (fuentes)
+## Fuentes
 
 | Elemento de la implementación | Fuente | Cita / detalle |
 |---|---|---|
@@ -79,9 +79,9 @@ Copiar la línea del paper multiplica toda la relevancia por el logit una vez m�
 | Relevancia por token = suma sobre el embedding | Paper, App. B.2 (p. 23) | *"In the case of LLMs, we aggregated the relevance for each token"*. |
 
 Referencia: R. Achtibat et al., "AttnLRP: Attention-Aware Layer-Wise Relevance Propagation for Transformers",
-ICML 2024 (PDF en la raíz del proyecto; arXiv:2402.05602).
+ICML 2024 ([arXiv:2402.05602](https://arxiv.org/abs/2402.05602)).
 
-## Cómo cambiar de LLM
+## Cambiar de modelo
 
 Solo funciona con arquitecturas para las que lxt 2.1 tiene reglas:
 `llama`, `qwen2`, `qwen3`, `gemma3`, `bert`, `gpt2`. Hay que tocar tres lugares:
@@ -110,7 +110,7 @@ Limitaciones:
 - **BOS:** Qwen2.5 no antepone BOS; Llama y Gemma sí. Cambia el primer token del heatmap. La página sin BOS siempre quita el primer token: con un modelo sin BOS quitaría una palabra del texto (el script imprime un aviso).
 - **Memoria:** en 16 GB, modelos de hasta ~3B en bf16.
 
-## Otros archivos de la carpeta
+## Otros archivos
 
 - `dementia/`: la misma técnica sobre una nota clínica (1B y 3B). La versión `_FResponse` genera la respuesta
   completa y guarda un heatmap renormalizado sin el BOS.

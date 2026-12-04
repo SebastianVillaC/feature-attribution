@@ -1,5 +1,5 @@
 """
-Integrated Gradients sobre Llama-3.2-1B-Instruct, en las mismas condiciones que LXT/lxt_llama.py:
+Integrated Gradients sobre Llama-3.2-1B-Instruct, en las mismas condiciones que attnlrp/lxt_llama.py:
 mismo modelo, mismo dtype (bf16), mismo prompt; se explica el logit máximo en la última posición y se
 obtiene la relevancia por token de entrada (suma sobre la dimensión del embedding). Solo cambia el
 método de atribución.
@@ -54,18 +54,18 @@ from transformers.models.llama import modeling_llama
 from zennit.attribution import IntegratedGradients
 
 # --- configuración ---------------------------------------------------------------------------------
-path = 'meta-llama/Llama-3.2-1B-Instruct'   # mismo modelo que LXT/lxt_llama.py
-DTYPE = torch.bfloat16    # mismo dtype que LXT/lxt_llama.py
+path = 'meta-llama/Llama-3.2-1B-Instruct'   # mismo modelo que attnlrp/lxt_llama.py
+DTYPE = torch.bfloat16    # mismo dtype que attnlrp/lxt_llama.py
 BASELINE = "cero"         # "cero": zeros_like(x), como zennit/paper  |  "eot": embedding de <|eot_id|>
 N_ITER = 50               # 20 en zennit/paper, pero con este modelo no converge (ver docstring)
 N_GEN = 20                # tokens de la respuesta que se muestran
 
-# mismo prompt que LXT/lxt_llama.py (el del quickstart del paper de AttnLRP)
+# mismo prompt que attnlrp/lxt_llama.py (el del quickstart del paper de AttnLRP)
 prompt = """\
 Context: Mount Everest attracts many climbers, including highly experienced mountaineers. There are two main climbing routes, one approaching the summit from the southeast in Nepal (known as the standard route) and the other from the north in Tibet. While not posing substantial technical climbing challenges on the standard route, Everest presents dangers such as altitude sickness, weather, and wind, as well as hazards from avalanches and the Khumbu Icefall. As of November 2022, 310 people have died on Everest. Over 200 bodies remain on the mountain and have not been removed due to the dangerous conditions. The first recorded efforts to reach Everest's summit were made by British mountaineers. As Nepal did not allow foreigners to enter the country at the time, the British made several attempts on the north ridge route from the Tibetan side. After the first reconnaissance expedition by the British in 1921 reached 7,000 m (22,970 ft) on the North Col, the 1922 expedition pushed the north ridge route up to 8,320 m (27,300 ft), marking the first time a human had climbed above 8,000 m (26,247 ft). The 1924 expedition resulted in one of the greatest mysteries on Everest to this day: George Mallory and Andrew Irvine made a final summit attempt on 8 June but never returned, sparking debate as to whether they were the first to reach the top. Tenzing Norgay and Edmund Hillary made the first documented ascent of Everest in 1953, using the southeast ridge route. Norgay had reached 8,595 m (28,199 ft) the previous year as a member of the 1952 Swiss expedition. The Chinese mountaineering team of Wang Fuzhou, Gonpo, and Qu Yinhua made the first reported ascent of the peak from the north ridge on 25 May 1960. \
 Question: How high did they climb in 1922? According to the text, the 1922 expedition reached 8,"""
 
-# --- modelo (igual que LXT/lxt_llama.py, sin monkey_patch) ----------------------------------------
+# --- modelo (igual que attnlrp/lxt_llama.py, sin monkey_patch) ----------------------------------------
 device = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
 model = modeling_llama.LlamaForCausalLM.from_pretrained(path, torch_dtype=DTYPE).to(device)
 tokenizer = AutoTokenizer.from_pretrained(path)
@@ -109,7 +109,7 @@ def liberar():
 del logits, probs, gen          # el KV cache de la generación ya no hace falta
 liberar()
 
-# optional gradient checkpointing to save memory (como en LXT/lxt_llama.py). HF solo lo aplica en
+# optional gradient checkpointing to save memory (como en attnlrp/lxt_llama.py). HF solo lo aplica en
 # train(); Llama-3.2 tiene attention_dropout = 0, así que train() no cambia el forward.
 assert model.config.attention_dropout == 0.0
 model.train()

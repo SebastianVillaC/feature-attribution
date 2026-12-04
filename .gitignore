@@ -21,7 +21,7 @@ mise.local.toml
 *.swp
 
 # --- salidas regenerables de los scripts ---------------------------------------
-# relevancias guardadas por LXT/dementia/*.py (torch.save) y CSV de analyze_relevance.py
+# relevancias guardadas por attnlrp/dementia/*.py (torch.save) y CSV de analyze_relevance.py
 *.pt
 relevance_tokens.csv
 relevance_words.csv
@@ -37,3 +37,5 @@ relevance_sentences.csv
 # *.pdf
 modelos/
 *.safetensors
+# --- artículos de referencia: no se versionan, se enlazan en el README ---------
+papers/

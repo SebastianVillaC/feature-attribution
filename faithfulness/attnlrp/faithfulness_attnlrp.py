@@ -20,7 +20,7 @@ from transformers import AutoTokenizer
 from transformers.models.llama import modeling_llama   # el MÓDULO de Llama: es lo que LXT parchea
 from lxt.efficient import monkey_patch
 
-# Añade la carpeta padre (faithfulnessMedition/) a la ruta de búsqueda de Python,
+# Añade la carpeta padre (faithfulness/) a la ruta de búsqueda de Python,
 # para poder importar faithfulness.py, que está un nivel arriba de este script.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from faithfulness import delta_A       # la métrica: órdenes MoRF/LeRF, curvas y ΔA (compartida por todos los métodos)

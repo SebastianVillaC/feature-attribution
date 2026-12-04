@@ -1,8 +1,8 @@
-# Grad×AttnRoll: gradient-weighted attention rollout
+# Grad×AttnRoll (gradient-weighted attention rollout)
 
-Script: `gradattnroll_llama.py` · Salida: `gradattnroll_heatmap.pdf` (3 páginas: completo, sin BOS, solo contexto) · Condiciones comunes: [README principal](../README.md)
+Script: `gradattnroll_llama.py` · Salida: `gradattnroll_heatmap.pdf` (3 páginas: completo, sin BOS, solo contexto) · Condiciones comunes: [notas técnicas](../docs/notas-tecnicas.md)
 
-## Cómo funciona el método
+## Cómo funciona
 
 La matriz de atención A_l de cada capa dice cuánto mira cada token (fila, query) a cada token anterior
 (columna, key). **Attention rollout** (Abnar & Zuidema, 2020) encadena esas matrices de la primera capa a la
@@ -48,7 +48,7 @@ Diferencias con LXT e IG:
   En el heatmap el último token (`,`) queda en blanco.
 - Imprime la respuesta greedy, el top-5, los 10 tokens más relevantes, el valor del token explicado y el del BOS.
 
-## Variables y valores
+## Parámetros
 
 | Variable | Valor | Opciones | Por qué |
 |---|---|---|---|
@@ -113,7 +113,7 @@ El token que más aporta es la respuesta correcta en el contexto. `595` es el di
 - **Memoria cuadrática en T:** se guardan L × h matrices T × T para A y otras tantas para ∂f/∂A. Con 414 tokens
   son ~175 MB cada una en bf16; con 2048 tokens serían ~4.3 GB cada una, demasiado para 16 GB.
 
-## Sustento (fuentes)
+## Fuentes
 
 El script reproduce el código oficial de Chefer et al. (2021a), en el repositorio
 [hila-chefer/Transformer-MM-Explainability](https://github.com/hila-chefer/Transformer-MM-Explainability)
@@ -140,9 +140,9 @@ Referencias:
 - S. Abnar, W. Zuidema, "Quantifying Attention Flow in Transformers", ACL 2020 (arXiv:2005.00928).
 - J. Gildenblat, "Exploring Explainability for Vision Transformers", 2023 (blog, citado por el paper de AttnLRP).
 - R. Achtibat et al., "AttnLRP: Attention-Aware Layer-Wise Relevance Propagation for Transformers", ICML 2024
-  (PDF en la raíz del proyecto; arXiv:2402.05602).
+  ([arXiv:2402.05602](https://arxiv.org/abs/2402.05602)).
 
-## Cómo cambiar de LLM
+## Cambiar de modelo
 
 Sirve cualquier causal LM de transformers que soporte `attn_implementation="eager"` y devuelva los pesos con
 `output_attentions=True`. Si el modelo es de arquitectura `llama` (p. ej. SmolLM2), basta con la variable de
